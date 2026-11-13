@@ -1,0 +1,14 @@
+[Unit]
+Description=keep-awake-sync: make DMS Keep Awake hold a logind idle lock
+# DMS's Keep Awake has no effect while Dank Island replaces the bar (see
+# the script). This mirrors the toggle into an inhibitor hypridle obeys.
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/keep-awake-sync
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

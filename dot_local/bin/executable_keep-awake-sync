@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# keep-awake-sync — make DMS's "Keep Awake" toggle actually keep the screen on.
+#
+#   keep-awake-sync          # run (keep-awake-sync.service)
+#   keep-awake-sync status   # what DMS says vs whether the lock is held
+#
+# DMS implements Keep Awake as a Wayland idle inhibitor attached to the main
+# bar's window. With Dank Island replacing the bar on a screen there is no
+# bar window, so the toggle flips and nothing inhibits: hypridle dimmed,
+# locked and blanked regardless (DMS 1.6.3, found 2026-11-13; the island
+# has no inhibitor of its own).
+#
+# hypridle also honours logind "idle" inhibitors (ignore_systemd_inhibit
+# defaults to false), so this mirrors the toggle into one: DMS persists it
+# as .idleInhibited in session.json, and while that is true a
+# `systemd-inhibit --what=idle` lock is held. Harmless if DMS fixes it —
+# two inhibitors for one wish.
+
+set -uo pipefail
+
+SESSION="${XDG_STATE_HOME:-$HOME/.local/state}/DankMaterialShell/session.json"
+lock_pid=""
+
+wanted() { [ "$(jq -r '.idleInhibited // false' "$SESSION" 2>/dev/null)" = true ]; }
+
+sync() {
+  if wanted; then
+    if [ -z "$lock_pid" ] || ! kill -0 "$lock_pid" 2>/dev/null; then
+      systemd-inhibit --what=idle --who="Keep Awake" --why="DMS Keep Awake is on" \
+        sleep infinity &
+      lock_pid=$!
+      logger -t keep-awake "on: idle lock held (pid $lock_pid)"
+    fi
+  elif [ -n "$lock_pid" ]; then
+    kill "$lock_pid" 2>/dev/null
+    wait "$lock_pid" 2>/dev/null
+    lock_pid=""
+    logger -t keep-awake "off: idle lock released"
+  fi
+}
+
+if [ "${1:-}" = status ]; then
+  printf 'DMS Keep Awake: %s\n' "$(wanted && echo on || echo off)"
+  systemd-inhibit --list --no-pager 2>/dev/null | grep -q 'Keep Awake' \
+    && echo 'idle lock: held' || echo 'idle lock: not held'
+  exit 0
+fi
+
+trap '[ -n "$lock_pid" ] && kill "$lock_pid" 2>/dev/null; exit 0' TERM INT
+sync
+# Watch the directory, not the file: DMS may replace session.json by
+# rename, which would orphan a watch on the old inode. The timeout is a
+# backstop in case an event is missed.
+while :; do
+  inotifywait -qq -t 60 -e close_write,moved_to,create "${SESSION%/*}" 2>/dev/null
+  sync
+done

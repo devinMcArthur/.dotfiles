@@ -117,6 +117,9 @@ exec-once = systemctl --user start voxtype.service
 # Ends a dictation when you say "submit" (or after 20s of silence), so it sends
 # itself — no second Super+X. Disable: voxtype-autostop off
 exec-once = systemctl --user start voxtype-autostop.service   # unit restarts it; logs: voxtype-autostop log
+# DMS "Keep Awake" does nothing while Dank Island replaces the bar; this
+# mirrors it into a logind idle lock hypridle obeys. Check: keep-awake-sync status
+exec-once = systemctl --user start keep-awake-sync.service
 
 # herdr (agent multiplexer) server. Starting it at login restores the
 # saved session shape — workspaces, tabs, panes, cwd, layout — and
