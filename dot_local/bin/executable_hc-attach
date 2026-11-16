@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# hc-attach — `hc attach` for a herdr TUI pane, with the agent showing.
+#
+#   hc-attach [hc attach options] <terminal>   # e.g. hc-attach t6, hc-attach box/t3
+#
+# Sessions now live in herdr-core (the Herdr desktop app's runtime), and a
+# TUI pane reaches one with `hc attach`. But the TUI's agent detection sees
+# `hc` in that pane, not Claude, so the sidebar showed it as "unknown": no
+# name, no working/blocked/idle. This runs the same attach and, meanwhile,
+# relays herdr-core's own status for that terminal into the pane through
+# herdr's self-report API (`pane report-agent`, works on herdr 0.9.1+).
+# The resume command rides along, so a herdr >= 0.9.2 server reattaches
+# the pane after a restart; older servers ignore it.
+#
+# Outside herdr (no HERDR_PANE_ID) it is plain `hc attach`. Detach with
+# ctrl+\ as usual; the pane is released when the attach ends.
+
+set -uo pipefail
+
+target=""
+for a in "$@"; do case "$a" in -*) ;; *) target="$a" ;; esac; done
+
+if [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_PANE_ID:-}" ] || [ -z "$target" ]; then
+  exec hc attach "$@"
+fi
+
+HERDR="${HERDR_BIN_PATH:-herdr}"
+SRC=hc-attach
+AGENT=claude-hc
+
+report() { # state
+  # --seq must only ever grow (herdr drops anything not newer): nanoseconds.
+  timeout 3 "$HERDR" pane report-agent "$HERDR_PANE_ID" --source "$SRC" \
+    --agent "$AGENT" --state "$1" --seq "$(date +%s%N)" -- hc-attach "$target" \
+    >/dev/null 2>&1 || true
+}
+
+# herdr-core state -> herdr's vocabulary. "done" is herdr-core's "finished
+# while nobody looked"; to the TUI that is ready for input.
+state_of() {
+  case "$(hc get "$target" --json 2>/dev/null | jq -r '.status.state // empty')" in
+    working) echo working ;;
+    blocked) echo blocked ;;
+    idle|done) echo idle ;;
+    *) echo unknown ;;
+  esac
+}
+
+relay() {
+  local last="" now
+  # Every event line for this terminal is a cue to re-read its status;
+  # the 30s timeout re-reads anyway, in case the stream drops quietly.
+  while :; do
+    now="$(state_of)"
+    [ "$now" != "$last" ] && { report "$now"; last="$now"; }
+    read -r -t 30 _ || { [ $? -gt 128 ] || break; }
+  done < <(hc events --terminal "$target" --json 2>/dev/null)
+}
+
+relay &
+relay_pid=$!
+hc attach "$@"
+rc=$?
+kill "$relay_pid" 2>/dev/null
+pkill -P "$relay_pid" 2>/dev/null
+timeout 3 "$HERDR" pane release-agent "$HERDR_PANE_ID" --source "$SRC" \
+  --agent "$AGENT" --seq "$(date +%s%N)" >/dev/null 2>&1 || true
+exit "$rc"
