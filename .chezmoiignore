@@ -88,6 +88,8 @@ openai_api.txt.gpg
 {{ end }}
 
 {{ if ne .chezmoi.osRelease.id "arch" }}
+# Herdr desktop app: theme, keys and mods for the laptop's window only.
+.config/herdr-app
 .config/hypr
 .config/DankMaterialShell
 .config/waybar

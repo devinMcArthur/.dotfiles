@@ -1,0 +1,27 @@
+{{- /*
+  Herdr desktop app theme, rendered from the shared palette
+  (.chezmoidata/theme.yaml, currently {{ .theme.name }}). The app reloads
+  theme files live, so `theme set` re-themes it with no signal at all.
+  Selected by "theme": "chezmoi" in ~/.config/herdr-app/settings.json —
+  that file is the app's own (it writes it), so it is NOT managed here.
+  ANSI order follows Catppuccin's terminal mapping; every themes/*.yaml
+  carries the same token names.
+*/ -}}
+{
+  "background": "#{{ .theme.colors.base }}",
+  "foreground": "#{{ .theme.colors.text }}",
+  "selection": "#{{ .theme.colors.surface2 }}",
+  "cursor": "#{{ .theme.colors.accent }}",
+  "ansi": [
+    "#{{ .theme.colors.surface1 }}", "#{{ .theme.colors.red }}", "#{{ .theme.colors.green }}", "#{{ .theme.colors.yellow }}",
+    "#{{ .theme.colors.blue }}", "#{{ .theme.colors.pink }}", "#{{ .theme.colors.teal }}", "#{{ .theme.colors.subtext1 }}",
+    "#{{ .theme.colors.surface2 }}", "#{{ .theme.colors.red }}", "#{{ .theme.colors.green }}", "#{{ .theme.colors.yellow }}",
+    "#{{ .theme.colors.blue }}", "#{{ .theme.colors.pink }}", "#{{ .theme.colors.teal }}", "#{{ .theme.colors.subtext0 }}"
+  ],
+  "colors": {
+    "chrome": "#{{ .theme.colors.mantle }}",
+    "canvas": "#{{ .theme.colors.crust }}",
+    "accent": "#{{ .theme.colors.accent }}",
+    "accent_foreground": "#{{ .theme.colors.base }}"
+  }
+}
