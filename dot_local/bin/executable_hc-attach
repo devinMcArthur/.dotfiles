@@ -30,6 +30,13 @@ AGENT=claude-hc
 
 report() { # state
   # --seq must only ever grow (herdr drops anything not newer): nanoseconds.
+  # State first, resume command second: herdr refuses a resume command from
+  # a source that doesn't hold the pane yet, and refuses the WHOLE report
+  # with it — so one combined call failed whenever another source (herdr's
+  # own Claude integration, left over from the session that used to run
+  # here) held the pane, and nothing showed. Seen 2026-11-17 on w1:p1.
+  timeout 3 "$HERDR" pane report-agent "$HERDR_PANE_ID" --source "$SRC" \
+    --agent "$AGENT" --state "$1" --seq "$(date +%s%N)" >/dev/null 2>&1 || true
   timeout 3 "$HERDR" pane report-agent "$HERDR_PANE_ID" --source "$SRC" \
     --agent "$AGENT" --state "$1" --seq "$(date +%s%N)" -- hc-attach "$target" \
     >/dev/null 2>&1 || true
@@ -49,11 +56,15 @@ state_of() {
 relay() {
   local last="" now
   # Every event line for this terminal is a cue to re-read its status;
-  # the 30s timeout re-reads anyway, in case the stream drops quietly.
+  # changes are reported at once. The 30s timeout re-reads and re-reports
+  # even an unchanged state, so a report herdr refused (or another source
+  # overwrote) heals within half a minute instead of never.
+  local timed_out=0
   while :; do
     now="$(state_of)"
-    [ "$now" != "$last" ] && { report "$now"; last="$now"; }
-    read -r -t 30 _ || { [ $? -gt 128 ] || break; }
+    if [ "$now" != "$last" ] || [ "$timed_out" = 1 ]; then report "$now"; last="$now"; fi
+    timed_out=0
+    read -r -t 30 _ || { [ $? -gt 128 ] && timed_out=1 || break; }
   done < <(hc events --terminal "$target" --json 2>/dev/null)
 }
 
