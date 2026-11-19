@@ -1,0 +1,43 @@
+# Mountain: granite greys sampled from the wallpaper (a black-and-white
+# glacier peak in Alaska), one pale glacier-ice accent, every other hue
+# muted so the whole thing reads as stone.
+# Wallpaper: "Mountain Peak, Alaska (1999)" by Godot13, CC BY-SA 4.0,
+# https://commons.wikimedia.org/wiki/File:Mountain_Peak,_Alaska_(1999).jpg
+# (cropped to 2880x1920). Credits: Pictures/wallpapers/CREDITS.md
+# Activate with: theme set mountain
+theme:
+  name: "mountain"
+  ghostty: "mountain"             # custom: dot_config/ghostty/themes/mountain
+  nvim: "chezmoi"                 # dot_config/nvim/colors/chezmoi.lua: base16 from this palette
+  nvimFlavour: ""
+  btop: "mountain"                # generated: dot_config/btop/themes/mountain.theme
+  wallpaper: "mountain-alaska-peak.jpg"
+  colors:
+    rosewater: "eeeeee"           # snow
+    flamingo: "c49a9a"
+    pink: "c29cb0"
+    mauve: "a89bbb"
+    red: "c47c7c"
+    maroon: "ad6c6c"
+    peach: "c9a07c"
+    yellow: "cfbf90"
+    green: "9db399"               # lichen
+    teal: "8fb2ae"
+    sky: "a9bdcc"
+    sapphire: "8ea3b4"
+    blue: "8aa3bf"
+    lavender: "b3bccc"
+    text: "cbcccd"
+    subtext1: "afb1b3"
+    subtext0: "919396"
+    overlay2: "727579"
+    overlay1: "606367"
+    overlay0: "4e5155"
+    surface2: "3e4145"
+    surface1: "303336"
+    surface0: "26282b"
+    base: "1b1c1e"
+    mantle: "151618"
+    crust: "0f1011"
+    accent: "a9bdcc"              # glacier ice
+    accent2: "8e9aa6"             # weathered granite

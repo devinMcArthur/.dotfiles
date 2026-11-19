@@ -1,0 +1,24 @@
+# Mountain: custom ghostty theme generated from themes/mountain.yaml
+# (catppuccin's ANSI mapping). Regenerate if the palette changes.
+background = #1b1c1e
+foreground = #cbcccd
+cursor-color = #a9bdcc
+cursor-text = #1b1c1e
+selection-background = #3e4145
+selection-foreground = #cbcccd
+palette = 0=#303336
+palette = 1=#c47c7c
+palette = 2=#9db399
+palette = 3=#cfbf90
+palette = 4=#8aa3bf
+palette = 5=#c29cb0
+palette = 6=#8fb2ae
+palette = 7=#afb1b3
+palette = 8=#3e4145
+palette = 9=#c47c7c
+palette = 10=#9db399
+palette = 11=#cfbf90
+palette = 12=#8aa3bf
+palette = 13=#c29cb0
+palette = 14=#8fb2ae
+palette = 15=#919396

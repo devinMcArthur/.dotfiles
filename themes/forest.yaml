@@ -1,0 +1,43 @@
+# Forest: tropical rainforest. Jungle green-black surfaces and the bright
+# leaf green sampled from the wallpaper, with heliconia red, orchid and
+# toucan orange for the warm hues.
+# Wallpaper: "Costa Rica, Limón, Veragua Rainforest" by Dr. Thomas Liptak,
+# CC BY-SA 4.0, https://commons.wikimedia.org/wiki/File:Costa_Rica,_Lim%C3%B3n,_Veragua_Rainforest.jpg
+# (cropped to 2880x1920). Credits: Pictures/wallpapers/CREDITS.md
+# Activate with: theme set forest
+theme:
+  name: "forest"
+  ghostty: "forest"               # custom: dot_config/ghostty/themes/forest
+  nvim: "chezmoi"                 # dot_config/nvim/colors/chezmoi.lua: base16 from this palette
+  nvimFlavour: ""
+  btop: "forest"                  # generated: dot_config/btop/themes/forest.theme
+  wallpaper: "forest-veragua-rainforest.jpg"
+  colors:
+    rosewater: "eef0e8"
+    flamingo: "e88a7a"
+    pink: "e08fae"                # heliconia pink
+    mauve: "c39ac9"               # orchid
+    red: "e0645a"                 # heliconia red
+    maroon: "c4534a"
+    peach: "e89b4f"               # toucan orange
+    yellow: "e3c86a"
+    green: "8fc23a"               # sunlit leaf
+    teal: "5fb39a"
+    sky: "6cc0c4"
+    sapphire: "4fa3a5"
+    blue: "6fa8c9"
+    lavender: "b5d48a"
+    text: "d4dccb"
+    subtext1: "b4c0a8"
+    subtext0: "95a487"
+    overlay2: "748564"
+    overlay1: "5f7050"
+    overlay0: "4a5a3c"
+    surface2: "35442a"
+    surface1: "283420"
+    surface0: "1e2718"
+    base: "141a10"
+    mantle: "10150c"
+    crust: "0b0f08"
+    accent: "8fc23a"              # sunlit leaf
+    accent2: "5fb39a"             # canopy teal

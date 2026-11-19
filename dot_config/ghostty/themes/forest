@@ -1,0 +1,24 @@
+# Forest: custom ghostty theme generated from themes/forest.yaml
+# (catppuccin's ANSI mapping). Regenerate if the palette changes.
+background = #141a10
+foreground = #d4dccb
+cursor-color = #8fc23a
+cursor-text = #141a10
+selection-background = #35442a
+selection-foreground = #d4dccb
+palette = 0=#283420
+palette = 1=#e0645a
+palette = 2=#8fc23a
+palette = 3=#e3c86a
+palette = 4=#6fa8c9
+palette = 5=#e08fae
+palette = 6=#5fb39a
+palette = 7=#b4c0a8
+palette = 8=#35442a
+palette = 9=#e0645a
+palette = 10=#8fc23a
+palette = 11=#e3c86a
+palette = 12=#6fa8c9
+palette = 13=#e08fae
+palette = 14=#5fb39a
+palette = 15=#95a487
