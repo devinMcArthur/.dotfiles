@@ -1,0 +1,24 @@
+# Long-running work: use hc
+
+When `HC_TERMINAL_ID` is set you are running inside herdr-core, and `hc` is
+on PATH. Terminals started with hc stay alive, and the person can watch or
+take over any of them in the Herdr app, the TUI or their phone.
+
+- For anything slow or that must keep running (test suites, builds, dev
+  servers, installs, `gh run watch`, helper agents), start it with
+  `hc run --bg --name <x> -- <cmd>`, then `hc wait <x>` (exit or idle),
+  `hc wait <x> --output <text>` (e.g. server ready), or
+  `hc wait --children any|all`. Read results with `hc read <x> --lines N`.
+- Never wait with `sleep`, `until ! pgrep ...` loops, or Bash
+  `run_in_background` polling. `pgrep -f` matches its own command line, so
+  such loops never end.
+- Your hc terminals end when you do, unless started with `--outlive-parent`
+  (use that for servers the person should keep). Clean up with `hc rm <x>`.
+- Full manual: the `hc` skill, or `hc --skill`.
+{{- if eq .chezmoi.osRelease.id "ubuntu" }}
+
+On this dev box, test runs go through heavy-test, which queues them so
+parallel sessions can't run out of memory:
+`hc run --bg --name tests -- ~/.local/bin/heavy-test npx vitest ...`
+(the same for `npx playwright test`).
+{{- end }}
