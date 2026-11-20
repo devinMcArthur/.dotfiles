@@ -53,6 +53,15 @@ apply_avatar() {
     rm -f "$out.full.png"
   fi
   cp "$out" "$HOME/.face"
+  # Through DMS when it runs: its widgets show the picture by path, and
+  # AccountsService always stores it as the same icons/<user> file, so
+  # Qt's image cache kept the dash showing the previous theme's avatar
+  # (the control center only looked right because it was built after).
+  # `profile setImage` with the per-theme cache path changes that path on
+  # every switch, so every widget reloads; DMS hands it to AccountsService.
+  if timeout 3 dms ipc call profile setImage "$out" 2>/dev/null | grep -q '^SUCCESS'; then
+    return 0
+  fi
   busctl call org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" \
     org.freedesktop.Accounts.User SetIconFile s "$HOME/.face" >/dev/null 2>&1 \
     || logger -t theme "$name: AccountsService did not take the avatar"
