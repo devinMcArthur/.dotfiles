@@ -44,7 +44,12 @@ busctl call org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" \
   org.freedesktop.Accounts.User SetIconFile s "$HOME/.face" \
   || echo "WARN: AccountsService update failed — avatar file still at ~/.face"
 
+# Keep this photo: theme switches otherwise repaint the avatar ("The Road"
+# in the theme's colours). `theme avatar` goes back to that.
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}"
+touch "${XDG_STATE_HOME:-$HOME/.local/state}/avatar-selfie"
+
 echo "Done: $shot"
 echo "Avatar set from ~/.face — check the control center user card."
-echo "Not feeling it? Just run selfie again."
+echo "Not feeling it? Just run selfie again (or 'theme avatar' for the themed road)."
 xdg-open "$HOME/.face" >/dev/null 2>&1 || true

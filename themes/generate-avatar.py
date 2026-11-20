@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
-"""The Road v2 — perspective road to a sunset disc, aurora sky, theme ring."""
-import os
+"""The Road v2: perspective road to a sunset disc, aurora sky, theme ring."""
 #
 # Devin's profile picture ("The Road"): perspective road with yellow->peach
-# centerline dashes running into a sunset disc, dusk-aurora sky, ringed by
-# the six themes. Regenerate + reapply:
-#   python3 themes/generate-avatar.py && magick ~/Pictures/selfies/avatar-road-v2.png -resize 512x512 ~/.face
-#   busctl call org.freedesktop.Accounts /org/freedesktop/Accounts/User$(id -u) org.freedesktop.Accounts.User SetIconFile s $HOME/.face
+# centerline dashes running into a sunset disc, dusk-aurora sky, ringed in
+# the theme's accent. Every colour comes from a theme palette, so the
+# avatar follows `theme set` (catppuccin-mocha renders the original):
+#   python3 themes/generate-avatar.py themes/<name>.yaml out.png
+# `theme set` does this itself (cached in ~/.cache/theme-avatars) and points
+# AccountsService at it; `theme avatar` re-applies it after a `selfie`.
+import re
+import sys
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+_pal = dict(re.findall(r'^\s+(\w+): "([0-9a-fA-F]{6})"', open(sys.argv[1]).read(), re.M))
+P = {k: "#" + v for k, v in _pal.items()}
+OUTFILE = sys.argv[2]
+
+
+def _mix(a, b, t):
+    a = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(round(a[i] + (b[i] - a[i]) * t) for i in range(3))
+
+
+from PIL import Image, ImageDraw, ImageFilter
 
 S = 1024
-OUT = os.path.expanduser("~/Pictures/selfies")
-CRUST, MANTLE, BASE = "#11111b", "#181825", "#1e1e2e"
-YELLOW, PEACH, TEXT = "#f9e2af", "#fab387", "#cdd6f4"
-SKY = ["#cba6f7", "#89b4fa", "#fab387"]  # aurora: mauve, blue, peach
-RING = ["#f9e2af", "#7aa2f7", "#fabd2f", "#88c0d0", "#ebbcba", "#e68e0d"]
+CRUST, MANTLE, BASE = P["crust"], P["mantle"], P["base"]
+YELLOW, PEACH = P["yellow"], P["peach"]
+SKY = [P["mauve"], P["blue"], P["peach"]]  # aurora
 
 
 def rgb(h):
@@ -32,7 +44,7 @@ VX, VY = S * 0.5, HORIZON
 # ── sky: vertical gradient + aurora blobs ──────────────────────────────────
 img = Image.new("RGB", (S, S), rgb(CRUST))
 d = ImageDraw.Draw(img)
-top, bot = rgb(CRUST), rgb("#2a2038")  # warm dusk toward horizon
+top, bot = rgb(CRUST), rgb(_mix(CRUST, P["mauve"], 0.13))  # dusk toward horizon
 for y in range(HORIZON):
     d.line([(0, y), (S, y)], fill=lerp(top, bot, (y / HORIZON) ** 1.6))
 
@@ -67,7 +79,7 @@ d.ellipse([VX - R, VY - 60 - R, VX + R, VY - 60 + R], outline=rgb(YELLOW), width
 d.rectangle([0, HORIZON, S, S], fill=rgb(CRUST))
 for y in range(HORIZON, S):  # faint ground gradient
     t = (y - HORIZON) / (S - HORIZON)
-    d.line([(0, y), (S, y)], fill=lerp(rgb("#15121d"), rgb(CRUST), t))
+    d.line([(0, y), (S, y)], fill=lerp(rgb(_mix(CRUST, P["mauve"], 0.03)), rgb(CRUST), t))
 
 road_bottom_w = S * 0.46
 road = [(VX - road_bottom_w, S), (VX + road_bottom_w, S), (VX + 14, VY), (VX - 14, VY)]
@@ -81,7 +93,7 @@ d = ImageDraw.Draw(img)
 # edge lines
 for side in (-1, 1):
     d.line([(VX + side * road_bottom_w * 0.92, S), (VX + side * 11, VY + 4)],
-           fill=rgb("#45475a"), width=8)
+           fill=rgb(P["surface1"]), width=8)
 
 # ── center dashes: perspective-compressed, yellow -> peach toward the sun ──
 n = 9
@@ -101,23 +113,13 @@ noise = Image.effect_noise((S, S), 10).convert("L")
 img = Image.composite(img, Image.merge("RGB", (noise,) * 3), Image.new("L", (S, S), 250))
 d = ImageDraw.Draw(img)
 
-# ── signature gradient ring: yellow at the sky, peach at the road ──────────
-# (was a six-theme multicolor ring — too many colors fighting the sunset)
+# ── ring: the theme's accent at the sky, accent2 at the road ───────────────
+# (the sunset stays yellow->peach in every theme; the ring says which one)
 steps = 240
 for k in range(steps):
     a0 = -90 + k * (360 / steps)
     vpos = (1 - __import__("math").cos(__import__("math").radians(a0 + 90))) / 2
     d.arc([26, 26, S - 26, S - 26], start=a0, end=a0 + 360 / steps + 0.6,
-          fill=lerp(rgb(YELLOW), rgb(PEACH), vpos), width=16)
+          fill=lerp(rgb(P["accent"]), rgb(P["accent2"]), vpos), width=16)
 
-img.save(f"{OUT}/avatar-road-v2.png")
-
-# circular preview
-prev = Image.new("RGB", (620, 660), rgb(BASE))
-m = Image.new("L", (560, 560), 0)
-ImageDraw.Draw(m).ellipse([0, 0, 560, 560], fill=255)
-prev.paste(img.resize((560, 560)), (30, 30), m)
-fl = ImageFont.truetype("/usr/share/fonts/TTF/JetBrainsMonoNerdFont-Bold.ttf", 30)
-ImageDraw.Draw(prev).text((310, 625), "The Road v2", font=fl, fill=rgb(TEXT), anchor="mm")
-prev.save(f"{OUT}/avatar-road-v2-preview.png")
-print("done")
+img.save(OUTFILE)

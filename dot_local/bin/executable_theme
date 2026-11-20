@@ -8,10 +8,11 @@
 #   theme menu           # carousel picker (bound to Super+Ctrl+Shift+Space)
 #   theme random         # random theme != current (unlock/boot hook)
 #   theme random on|off  # enable/disable the unlock/boot surprises
+#   theme avatar         # profile picture back to the themed road (after selfie)
 #
 # What reloads live: Hyprland borders/gaps, wallpaper, waybar, wofi (next
 # open), swaync, tmux statusline (all sessions), starship (next prompt),
-# fzf/zsh (new shells), Firefox chrome (Pywalfox). What needs a restart:
+# fzf/zsh (new shells), Firefox chrome (Pywalfox), profile picture. What needs a restart:
 # ghostty windows (Ctrl+Shift+, reloads one in place), nvim, btop, lazygit.
 # The login screen deliberately stays Catppuccin Mocha (boot theming needs
 # sudo; a theme switch shouldn't).
@@ -29,6 +30,34 @@ OVERRIDE="$SRC/.chezmoidata/zz-theme-override.yaml"
 active_file() { if [ -f "$OVERRIDE" ]; then echo "$OVERRIDE"; else echo "$ACTIVE"; fi; }
 current() { sed -n 's/^  name: "\([^"]*\)".*$/\1/p' "$(active_file)" | head -1; }
 
+# Profile picture: "The Road" rendered in the active theme's palette (ring in
+# its accent), cached per theme, copied to ~/.face and handed to
+# AccountsService, which the DMS user card and the greeter read. A photo
+# taken with `selfie` is never overwritten: selfie leaves AVATAR_PINNED,
+# and `theme avatar` removes it.
+AVATAR_PINNED="${XDG_STATE_HOME:-$HOME/.local/state}/avatar-selfie"
+apply_avatar() {
+  [ -e "$AVATAR_PINNED" ] && return 0
+  local name gen pal cache out
+  name="$(current)"
+  gen="$SRC/themes/generate-avatar.py"
+  pal="$SRC/themes/$name.yaml"
+  cache="${XDG_CACHE_HOME:-$HOME/.cache}/theme-avatars"
+  out="$cache/$name.png"
+  [ -f "$gen" ] && [ -f "$pal" ] || return 0
+  mkdir -p "$cache"
+  if [ ! -s "$out" ] || [ "$pal" -nt "$out" ] || [ "$gen" -nt "$out" ]; then
+    python3 "$gen" "$pal" "$out.full.png" \
+      && magick "$out.full.png" -resize 512x512 "$out" \
+      || { logger -t theme "$name: avatar render failed"; rm -f "$out.full.png"; return 0; }
+    rm -f "$out.full.png"
+  fi
+  cp "$out" "$HOME/.face"
+  busctl call org.freedesktop.Accounts "/org/freedesktop/Accounts/User$(id -u)" \
+    org.freedesktop.Accounts.User SetIconFile s "$HOME/.face" >/dev/null 2>&1 \
+    || logger -t theme "$name: AccountsService did not take the avatar"
+}
+
 case "${1:-}" in
   list)
     cur="$(current)"
@@ -39,6 +68,11 @@ case "${1:-}" in
     ;;
   current)
     current
+    ;;
+  avatar)
+    rm -f "$AVATAR_PINNED"
+    apply_avatar
+    echo "avatar: themed road ($(current))"
     ;;
   random)
     # Random theme (never the current one). Fired by hypr-lock after every
@@ -188,6 +222,9 @@ case "${1:-}" in
     # a single white zone. Silent when the udev rule is not in place or the
     # hardware has none: a theme switch must not fail over a light.
     "$HOME/.local/bin/theme-led" >/dev/null 2>&1 || true
+    # Avatar in the background: a theme's first render takes a second or
+    # two, cached after that.
+    ( apply_avatar ) >/dev/null 2>&1 &
     # Bar + notifications — only when the waybar federation is actually
     # running (under DMS the shell re-themes itself reactively
     # off the re-rendered dank-theme.json; restarting waybar would start a
