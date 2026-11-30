@@ -1,0 +1,53 @@
+{{ if eq .chezmoi.os "linux" -}}
+#!/usr/bin/env bash
+{{ if ne .chezmoi.osRelease.id "ubuntu" }}exit 0  # only Ubuntu restricts unprivileged user namespaces.{{ end }}
+# Let the Antigravity CLI (agy) build its terminal sandbox.
+#
+# Ubuntu 24.04 sets kernel.apparmor_restrict_unprivileged_userns=1, so an
+# unconfined program cannot create a user namespace. agy's sandbox needs
+# one; without it agy logs "Terminal sandbox unavailable" and silently drops
+# `auto` from the Shift+Tab mode cycle, leaving only accept-edits and plan
+# (diagnosed on the box 2026-11-30).
+#
+# agy suggests turning the restriction off box-wide. Instead this grants
+# userns to the agy binary alone, the same way Ubuntu's own
+# /etc/apparmor.d/bwrap profile does for bubblewrap. agy self-updates by
+# replacing the binary at the same path, and AppArmor attaches by path, so
+# the grant survives updates.
+#
+# settings.json (enableTerminalSandbox) is NOT managed here: agy rewrites
+# that file itself whenever a permission is granted.
+set -euo pipefail
+
+if [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" != 1 ]; then
+  echo "==> agy sandbox: userns not restricted here, nothing to do"
+  exit 0
+fi
+
+profile=/etc/apparmor.d/agy
+want='abi <abi/4.0>,
+include <tunables/global>
+
+profile agy {{ .chezmoi.homeDir }}/.local/bin/agy flags=(unconfined) {
+  userns,
+
+  include if exists <local/agy>
+}'
+
+# Sudo-free fast path: the profile is world-readable.
+if [ "$(cat "$profile" 2>/dev/null)" = "$want" ]; then
+  echo "==> agy sandbox profile already installed"
+  exit 0
+fi
+
+# Never prompt blind: a headless apply would hang on an invisible prompt.
+if ! sudo -n true 2>/dev/null && [ ! -t 0 ]; then
+  echo "agy-sandbox: needs sudo; run 'chezmoi apply' in a terminal" >&2
+  exit 1
+fi
+
+printf '%s\n' "$want" | sudo install -m644 /dev/stdin "$profile"
+# Loads (or replaces) this one profile only; nothing else is reloaded.
+sudo apparmor_parser -r "$profile"
+echo "==> agy sandbox: AppArmor profile loaded for {{ .chezmoi.homeDir }}/.local/bin/agy"
+{{ end -}}
