@@ -1,0 +1,9 @@
+#!/bin/sh
+# Start DankMaterialShell for the Hyprland session with its output kept:
+# exec-once output is otherwise discarded, and on 2026-12-01 the bar vanished
+# leaving no log, coredump or OOM trace. This session's log is
+# ~/.local/state/dms/dms.log; the previous session's is dms.log.1.
+d="${XDG_STATE_HOME:-$HOME/.local/state}/dms"
+mkdir -p "$d"
+[ -f "$d/dms.log" ] && mv -f "$d/dms.log" "$d/dms.log.1"
+exec dms run >"$d/dms.log" 2>&1

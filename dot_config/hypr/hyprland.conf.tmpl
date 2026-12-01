@@ -152,7 +152,8 @@ exec-once = $HOME/.local/bin/voice-control
 # MASKED because its D-Bus file auto-starts it on the first notification,
 # and at login that beat DMS to the notification name (seen 2026-10-22:
 # swaync owned every notification; DMS's centre and the island got none).
-exec-once = dms run
+# dms-session = `dms run` with its output kept in ~/.local/state/dms/dms.log.
+exec-once = dms-session
 # exec-once = waybar
 # exec-once = swaync
 # exec-once = swayosd-server
