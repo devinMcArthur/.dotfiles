@@ -10,12 +10,19 @@
 # 81 failed attempts in 30 hours (2026-12-02/03) while multi-GB node, tsc
 # and agy processes kept the user slice thrashing, until the kernel's memcg
 # OOM killer stepped in instead. The databases now sit on the avoid list.
+#
+# No --prefer: a 2026-12-03 list of node|vitest|next-server|tsc made things
+# worse. comm is cut to 15 chars, so "next-server (v14.2.35)" and
+# "node (vitest 1)" never matched; only the pods' plain "node" processes did,
+# and k8s already gives those oom_score_adj ~1000. earlyoom killed 70-220 MB
+# pod workers 163 times in an hour while a 4.2 GB next-server lived on.
+# Plain oom_score picks the biggest process, which is what we want.
 set -euo pipefail
 
 command -v earlyoom >/dev/null || { echo "==> earlyoom not installed, skipping"; exit 0; }
 
 conf=/etc/default/earlyoom
-want='EARLYOOM_ARGS="-m 5 -s 100 -r 3600 --prefer '"'"'^(node|vitest|next-server|tsc|esbuild|jest)$'"'"' --avoid '"'"'^(sshd|tailscaled|herdr|herdr-core|systemd|dockerd|containerd|kubelet|kube-apiserver|etcd|cloudflared|claude|postgres|mongod)$'"'"'"'
+want='EARLYOOM_ARGS="-m 5 -s 100 -r 3600 --avoid '"'"'^(sshd|tailscaled|herdr|herdr-core|systemd|dockerd|containerd|kubelet|kube-apiserver|etcd|cloudflared|claude|postgres|mongod)$'"'"'"'
 
 # Sudo-free fast path: /etc/default/earlyoom is world-readable.
 if [ "$(grep -v '^#' "$conf" 2>/dev/null | sed '/^$/d')" = "$want" ]; then
@@ -33,5 +40,5 @@ printf '# Managed by chezmoi (run_onchange_after_earlyoom-targets.sh.tmpl).\n%s\
   | sudo install -m644 /dev/stdin "$conf"
 # Restarting earlyoom only restarts the watchdog; nothing it watches is touched.
 sudo systemctl restart earlyoom
-echo "==> earlyoom: $(systemctl is-active earlyoom), databases now avoided"
+echo "==> earlyoom: $(systemctl is-active earlyoom), databases avoided, no prefer list"
 {{ end -}}
